@@ -19,6 +19,15 @@ class Kid {
         GuardService.start(c);
     }
 
+    /** For the one-tap buttons. Starts Kid Mode and gives the home screen, or gives Steel if something is needed first. */
+    static android.content.Intent quick(Context c) {
+        Store s = Store.get(c);
+        if (s.kidOn() || !GuardService.ready(c) || !Finger.enrolled(c) || !AdBlockService.allowed(c))
+            return new android.content.Intent(c, MainActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        start(c, s.kidLength());
+        return new android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
     static void end(Context c) {
         Store s = Store.get(c);
         String spans = s.p.getString("kidSpans", "");

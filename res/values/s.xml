@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Steel</string>
     <color name="bg">#15171A</color>
+    <color name="ember">#FF6A1A</color>
     <style name="Steel" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:colorBackground">@color/bg</item>

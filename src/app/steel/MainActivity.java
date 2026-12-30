@@ -218,6 +218,8 @@ public class MainActivity extends Activity {
             }), 8);
             Ui.add(body, new View(this), 28);
         }
+        kidButtons();
+        Ui.add(body, new View(this), 28);
         Ui.why(body, 200);
         if (s.text("why", "").length() == 0 && !s.photo.exists())
             Ui.add(body, Ui.button(this, "Add your why", false, new View.OnClickListener() {
@@ -251,11 +253,10 @@ public class MainActivity extends Activity {
             Ui.add(body, Ui.text(this, "Work Mode", 16, Ui.MUTED), 28);
             Ui.add(body, Ui.row(this, work(1), work(2), work(4), work(8)), 8);
         }
-        kidButtons();
     }
 
     private void kidButtons() {
-        Ui.add(body, Ui.text(this, "Kid Mode", 16, Ui.MUTED), 28);
+        Ui.add(body, Ui.head(this, "Kid Mode", 22), 0);
         Ui.add(body, Ui.row(this, kid("30 min", 30), kid("1 h", 60), kid("2 h", 120), kid("No limit", 0)), 8);
     }
 
@@ -273,6 +274,16 @@ public class MainActivity extends Activity {
     private void kidSettings() {
         Ui.add(body, Ui.head(this, "Kid Mode", 28), 32);
         Ui.add(body, new View(this), 4);
+        item("Add a button to quick settings", "Start Kid Mode from the panel with Wi-Fi and Bluetooth", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (!Buttons.quickSettings(MainActivity.this)) toast("This phone can't add it from here. Use the home screen button below.");
+            }
+        });
+        item("Add a button to the home screen", "Start Kid Mode with one tap", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (!Buttons.homeScreen(MainActivity.this)) toast("Your home screen does not allow this");
+            }
+        });
         final java.util.Set<String> on = s.kidApps();
         final List<String[]> list = kidList();
         StringBuilder names = new StringBuilder();

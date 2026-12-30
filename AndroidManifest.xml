@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.steel"
-    android:versionCode="9" android:versionName="1.8">
+    android:versionCode="10" android:versionName="1.9">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="33"/>
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
@@ -38,6 +38,8 @@
         </activity>
         <activity android:name=".UrgeActivity" android:exported="false" android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|keyboardHidden"/>
+        <activity android:name=".KidStart" android:exported="false" android:taskAffinity="" android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.NoDisplay"/>
         <activity android:name=".TrainActivity" android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden"/>
         <service android:name=".GuardService" android:exported="false"/>

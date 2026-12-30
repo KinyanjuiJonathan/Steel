@@ -18,13 +18,8 @@ public class KidTile extends TileService {
 
     @Override public void onClick() {
         if (isLocked()) return;
-        Store s = Store.get(this);
-        if (s.kidOn() || !GuardService.ready(this) || !Finger.enrolled(this) || !AdBlockService.allowed(this)) {
-            startActivityAndCollapse(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            return;
-        }
-        Kid.start(this, s.kidLength());
+        Intent next = Kid.quick(this);
         paint();
-        startActivityAndCollapse(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        startActivityAndCollapse(next);
     }
 }
