@@ -1,5 +1,5 @@
 {
- "version": "1.6",
+ "version": "1.7",
  "date": "2026-12-30",
- "notes": "Work Mode now stays on until the time is up.\nEvery 3 hours you get 5 minutes to end it or keep working. You can change how often in Settings.\nWork Mode can also run for 8 hours."
+ "notes": "Steel asks who is using the phone after your fingerprint.\nA Kid Mode button for your phone's quick settings menu.\nKid Mode can start by itself on the days and times you choose."
 }
