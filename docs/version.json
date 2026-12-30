@@ -1,5 +1,7 @@
 {
- "version": "1.9",
+ "version": "2.0",
+ "code": 11,
+ "sha256": "9a95244408a965689b0486a6ffa85e8068fc0f79c40ad361b961395fcce2e075",
  "date": "2026-12-30",
- "notes": "Kid Mode is now at the top of the Today screen.\nSteel can add a Kid Mode button to your quick settings or home screen for you."
+ "notes": "Steel now updates itself. This is the last version you need to download by hand."
 }
