@@ -139,6 +139,12 @@ public class GuardService extends Service {
             s.e.leave(now);
         } else if (s.kidOn()) {
             kidTick(up, now);
+        } else if (s.kidDue(now) > 0 && Finger.enrolled(this)) {
+            long ms = s.kidDue(now);
+            s.schedDone(now);
+            close();
+            if (fg.equals(getPackageName())) home();
+            Kid.start(this, ms);
         } else {
             String p = newest(now);
             if (p != null && !p.equals(fg)) {

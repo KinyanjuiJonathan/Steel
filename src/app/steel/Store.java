@@ -63,6 +63,12 @@ class Store implements Engine.DayLog {
     }
 
     boolean kidOn() { return p.getBoolean("kid", false); }
+    /** How long Kid Mode ran last time it was started by hand. */
+    long kidLength() { return p.getLong("kidLength", 60 * Engine.MIN); }
+    long kidDue(long now) {
+        return Sched.due(now, p.getInt("schedDays", Sched.OFF), p.getInt("schedFrom", 17 * 60), p.getInt("schedTo", 18 * 60), p.getString("schedDone", ""));
+    }
+    void schedDone(long now) { put("schedDone", Sched.date(now)); }
     boolean kidOver(long now) { long u = p.getLong("kidUntil", 0); return u > 0 && now >= u; }
     java.util.Set<String> kidApps() {
         java.util.Set<String> d = new java.util.HashSet<String>();

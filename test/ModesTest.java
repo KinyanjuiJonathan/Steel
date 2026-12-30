@@ -24,5 +24,7 @@ public class ModesTest {
     eq(7*120*60000L-30*60000L,w.app.get("tt"),"tt"); eq(7*30*60000L,w.app.get("wa"),"wa"); eq(7*20*60000L,w.hour[0]-0L,"after midnight"); eq(20,w.peak(),"peak"); eq("[tt, wa]",w.top(5).toString(),"top");
     for(String s:w.advice("TikTok",0))System.out.println("- "+s); System.out.println(w.days()+" days, "+w.unlocks+" unlocks, "+Insights.mins(w.perDay(w.total)));
     eq(25,Awards.total(),"awards");
+    long wed=t(30,17,20); eq(40*60000L,Sched.due(wed,1,1020,1080,""),"daily"); eq(0L,Sched.due(wed,0,1020,1080,""),"off"); eq(40*60000L,Sched.due(wed,2,1020,1080,""),"weekday"); eq(0L,Sched.due(wed,3,1020,1080,""),"not weekend");
+    eq(0L,Sched.due(wed,1,1020,1080,Sched.date(wed)),"once a day"); eq(40*60000L,Sched.due(wed+86400000L,1,1020,1080,Sched.date(wed)),"next day"); eq(0L,Sched.due(t(30,18,0),1,1020,1080,""),"after"); eq(0L,Sched.due(t(30,16,59),1,1020,1080,""),"before"); eq(60*60000L,Sched.due(t(27,17,0),3,1020,1080,""),"sunday"); eq("17:05",Sched.clock(1025),"clock");
     System.out.println(n+" checks passed");
   }}

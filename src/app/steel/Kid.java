@@ -25,6 +25,8 @@ class Kid {
         spans += (spans.length() > 0 ? ";" : "") + s.p.getLong("kidFrom", 0) + "-" + System.currentTimeMillis();
         while (spans.length() > 3000) spans = spans.substring(spans.indexOf(';') + 1);
         s.p.edit().putBoolean("kid", false).putString("kidSpans", spans).commit();
+        long now = System.currentTimeMillis();
+        if (s.kidDue(now) > 0) s.schedDone(now); // you ended it, so the schedule waits for the next day
         silence(c, false);
         AdBlockService.off(c);
     }

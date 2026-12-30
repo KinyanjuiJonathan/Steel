@@ -42,7 +42,7 @@ import org.json.JSONArray;
 public class MainActivity extends Activity {
     private static final int PHOTO = 1, CONTACT = 2, VPN = 3;
     private static long unlockedAt;
-    private boolean asked, internal;
+    private boolean asked, internal, choosing;
     private LinearLayout nav;
     private Insights week;
     private static final String[] TABS = {"Today", "Train", "Patterns", "Settings"};
@@ -106,9 +106,62 @@ public class MainActivity extends Activity {
     }
 
     private void open() {
+        choosing = !s.kidOn();
         if (s.kidOn()) Kid.end(this);
         unlockedAt = Long.MAX_VALUE;
         draw();
+    }
+
+    private void choosePage() {
+        Ui.add(body, Ui.head(this, "Who is using the phone?", 40), 100);
+        TextView me = Ui.button(this, "Me", true, new View.OnClickListener() {
+            @Override public void onClick(View v) { choosing = false; draw(); }
+        });
+        final long ms = s.kidLength();
+        TextView kid = Ui.button(this, "My child, " + (ms == 0 ? "no limit" : Store.mins(ms)), false, new View.OnClickListener() {
+            @Override public void onClick(View v) { startKid(ms); }
+        });
+        for (TextView t : new TextView[]{me, kid}) { t.setTextSize(26); t.setMinHeight(Ui.dp(this, 96)); }
+        Ui.add(body, me, 32);
+        Ui.add(body, kid, 12);
+    }
+
+    private void startKid(long ms) {
+        choosing = false;
+        if (!GuardService.ready(this)) { toast("Turn Steel on first"); draw(); return; }
+        if (!Finger.enrolled(this)) { toast("Add your fingerprint in the phone's settings first. It is what ends Kid Mode."); draw(); return; }
+        s.p.edit().putLong("kidLength", ms).apply();
+        Kid.start(this, ms);
+        unlockedAt = 0;
+        draw();
+        startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME));
+    }
+
+    private void schedule() {
+        choose("Start Kid Mode by itself", Sched.NAMES, new DialogInterface.OnClickListener() {
+            @Override public void onClick(DialogInterface d, final int days) {
+                if (days == Sched.OFF) { s.p.edit().putInt("schedDays", days).apply(); draw(); return; }
+                if (!Finger.enrolled(MainActivity.this)) { toast("Add your fingerprint in the phone's settings first"); return; }
+                pick("Starts at", s.p.getInt("schedFrom", 17 * 60), new Picked() { @Override public void at(final int from) {
+                    pick("Ends at", s.p.getInt("schedTo", 18 * 60), new Picked() { @Override public void at(int to) {
+                        if (to <= from) { toast("The end must be later than the start"); return; }
+                        s.p.edit().putInt("schedDays", days).putInt("schedFrom", from).putInt("schedTo", to).putString("schedDone", "").apply();
+                        long now = System.currentTimeMillis();
+                        if (s.kidDue(now) > 0) { s.schedDone(now); toast("Saved. It starts by itself from the next day."); }
+                        draw();
+                    } });
+                } });
+            }
+        });
+    }
+
+    private interface Picked { void at(int minutes); }
+    private void pick(String title, int m, final Picked p) {
+        android.app.TimePickerDialog t = new android.app.TimePickerDialog(this, new android.app.TimePickerDialog.OnTimeSetListener() {
+            @Override public void onTimeSet(android.widget.TimePicker v, int h, int min) { p.at(h * 60 + min); }
+        }, m / 60, m % 60, android.text.format.DateFormat.is24HourFormat(this));
+        t.setTitle(title);
+        t.show();
     }
 
     private void lockPage() {
@@ -126,8 +179,9 @@ public class MainActivity extends Activity {
     private void draw() {
         Store.get(this);
         body.removeAllViews();
-        nav.setVisibility(locked() ? View.GONE : View.VISIBLE);
+        nav.setVisibility(locked() || choosing ? View.GONE : View.VISIBLE);
         if (locked()) { lockPage(); return; }
+        if (choosing) { choosePage(); return; }
         for (int i = 0; i < 4; i++) tabs[i].setTextColor(i == tab ? Ui.EMBER : Ui.MUTED);
         if (tab == 0) today(); else if (tab == 1) train(); else if (tab == 2) patterns(); else settings();
     }
@@ -201,12 +255,7 @@ public class MainActivity extends Activity {
     private View kid(String name, final int min) {
         TextView t = Ui.button(this, name, false, new View.OnClickListener() {
             @Override public void onClick(View v) {
-                if (!GuardService.ready(MainActivity.this)) { toast("Turn Steel on first"); return; }
-                if (!Finger.enrolled(MainActivity.this)) { toast("Add your fingerprint in the phone's settings first. It is what ends Kid Mode."); return; }
-                Kid.start(MainActivity.this, min * Engine.MIN);
-                unlockedAt = 0;
-                draw();
-                startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME));
+                startKid(min * Engine.MIN);
             }
         });
         t.setTextSize(16);
@@ -232,6 +281,10 @@ public class MainActivity extends Activity {
                     @Override public void onClick(DialogInterface d, int w) { s.p.edit().putStringSet("kidApps", on).apply(); draw(); }
                 }).setNegativeButton("Cancel", null).show();
             }
+        });
+        int sd = s.p.getInt("schedDays", Sched.OFF);
+        item("Start by itself", sd == Sched.OFF ? "Off. Choose the days and times." : Sched.NAMES[sd] + ", " + Sched.clock(s.p.getInt("schedFrom", 0)) + " to " + Sched.clock(s.p.getInt("schedTo", 0)), new View.OnClickListener() {
+            @Override public void onClick(View v) { schedule(); }
         });
         item("Silence notifications", Kid.canSilence(this) ? "On. Calls still ring." : "Off. Tap, then allow Steel.", new View.OnClickListener() {
             @Override public void onClick(View v) { go(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); }

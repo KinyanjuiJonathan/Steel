@@ -7,7 +7,7 @@ A minimalist Android app that limits time on your phone. An iron bar starts the 
 ## What it does
 - Asks "How long?" before a distracting app opens, and closes it when the time is up
 - Keeps WhatsApp and calls open, with one reminder after 10 minutes
-- Work Mode that stays on until time is up, with 5 minutes to end it every 3 hours, and a Kid Mode that ends only with a fingerprint
+- Work Mode that stays on until time is up, with 5 minutes to end it every 3 hours, and a Kid Mode that ends only with a fingerprint and can start on a schedule
 - Guided electric guitar and workout sessions
 - Achievements, and an analysis of your last week
 
