@@ -40,6 +40,10 @@ class Store implements Engine.DayLog {
         e.pendingLimit = p.getLong("pendingLimit", 0);
         e.used = p.getLong("used", 0);
         e.workUntil = p.getLong("workUntil", 0);
+        e.workFrom = p.getLong("workFrom", 0);
+        e.keptGoing = p.getInt("keptGoing", 0);
+        e.breakEvery = p.getLong("breakEvery", e.breakEvery);
+        if (e.workFrom == 0) e.workFrom = System.currentTimeMillis(); // Work Mode started in an older version
         e.resetHour = p.getInt("resetHour", 5);
         e.day = p.getString("day", "");
         e.tracked = p.getBoolean("tracked", false);
@@ -50,7 +54,7 @@ class Store implements Engine.DayLog {
 
     void save() {
         p.edit().putLong("limit", e.limit).putLong("pendingLimit", e.pendingLimit).putLong("used", e.used)
-            .putLong("workUntil", e.workUntil).putInt("resetHour", e.resetHour).putString("day", e.day)
+            .putLong("workUntil", e.workUntil).putLong("workFrom", e.workFrom).putInt("keptGoing", e.keptGoing).putLong("breakEvery", e.breakEvery).putInt("resetHour", e.resetHour).putString("day", e.day)
             .putBoolean("tracked", e.tracked).putBoolean("wentCold", e.wentCold).apply();
     }
 

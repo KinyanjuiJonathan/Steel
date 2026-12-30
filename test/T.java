@@ -28,6 +28,13 @@ public class T {
     t[0]+=24*60*M; e.roll(t[0]); eq("2026-12-31 0 true",log.get(1),"good day over new year"); eq("2027-01-01",e.day,"year");
     t[0]+=72*60*M; e.roll(t[0]); eq(2,log.size(),"untracked days not counted");
     e.resetHour=8; t[0]=at(35,6,0); String d=e.day; e.roll(t[0]); eq(d,e.day,"no going back");
+    Engine w=new Engine(); long s=at(30,8,0); w.startWork(8*60*M,s);
+    eq(false,w.mayEndWork(s),"not at the start"); eq(false,w.endWork(s+90*M),"not in between"); eq(true,w.working(s+90*M),"still on"); eq(s+180*M,w.nextWindow(s),"first window");
+    eq(false,w.mayEndWork(s+180*M-1),"just before"); eq(true,w.mayEndWork(s+180*M),"opens"); eq(true,w.mayEndWork(s+185*M-1),"still open"); eq(false,w.mayEndWork(s+185*M),"shuts");
+    w.keepWorking(s+181*M); eq(false,w.endWork(s+182*M),"kept working"); eq(s+360*M,w.nextWindow(s+182*M),"second window"); w.startWork(60*M,s+200*M); eq(s+480*M,w.workUntil,"cannot restart shorter");
+    eq(true,w.mayEndWork(s+361*M),"second opens"); eq(0L,w.nextWindow(s+361*M),"no third"); eq(true,w.endWork(s+361*M),"ends"); eq(false,w.working(s+361*M),"off");
+    w.startWork(120*M,s+400*M); eq(0L,w.nextWindow(s+401*M),"short one has none"); eq(false,w.endWork(s+519*M),"locked"); eq(false,w.working(s+520*M),"ends by itself");
+    w.breakEvery=60*M; w.startWork(120*M,s+600*M); eq(true,w.endWork(s+661*M),"hourly choice");
     System.out.println(n+" checks passed");
   }
 }

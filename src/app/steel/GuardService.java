@@ -43,7 +43,7 @@ public class GuardService extends Service {
     private String fg = "";        // app on screen
     private View panel;            // our screen on top, if any
     private boolean panelOverHome; // the app is already closed behind it
-    private boolean banner;
+    private boolean banner, workAsk;
     private long lastTick, seen, saveIn, kidPause;
 
     private final Runnable tick = new Runnable() { @Override public void run() { onTick(); } };
@@ -152,6 +152,8 @@ public class GuardService extends Service {
             } else if (panel == null || banner) {
                 if (!fg.equals(s.e.fg)) act(s.e.enter(fg, s.kind(fg), now));
                 else act(s.e.tick(dt, now));
+                if (workAsk && !s.e.mayEndWork(now)) close();
+                else if (panel == null && s.e.mayEndWork(now)) askWork();
                 if (panel == null && s.hasCheer() && (fg.equals(getPackageName()) || isHome(fg))) cheer();
             }
             saveIn += dt;
@@ -310,17 +312,34 @@ public class GuardService extends Service {
     }
 
     private void remind() {
+        final View mine = strip("Got what you needed?", "Leave", new Runnable() { @Override public void run() { close(); home(); } },
+            "Keep going", new Runnable() { @Override public void run() { close(); } });
+        h.postDelayed(new Runnable() { @Override public void run() { if (panel == mine) close(); } }, 20000);
+    }
+
+    /** Stays for the whole five-minute window, unless answered. */
+    private void askWork() {
+        strip("You can end Work Mode now", "Keep working", new Runnable() { @Override public void run() {
+            s.e.keepWorking(System.currentTimeMillis()); s.save(); close();
+        } }, "End it", new Runnable() { @Override public void run() {
+            s.e.endWork(System.currentTimeMillis()); s.save(); close();
+        } });
+        workAsk = panel != null;
+    }
+
+    /** A small bar at the top with two buttons. The app below stays usable. */
+    private View strip(String title, String yes, final Runnable onYes, String no, final Runnable onNo) {
         close();
         LinearLayout l = Ui.col(this);
         int m = Ui.dp(this, 14);
         l.setPadding(m, m, m, m);
         Ui.paint(l, Ui.PANEL);
-        Ui.add(l, Ui.head(this, "Got what you needed?", 20), 0);
-        android.widget.TextView leave = Ui.button(this, "Leave", true, new View.OnClickListener() {
-            @Override public void onClick(View v) { close(); home(); }
+        Ui.add(l, Ui.head(this, title, 20), 0);
+        android.widget.TextView leave = Ui.button(this, yes, true, new View.OnClickListener() {
+            @Override public void onClick(View v) { onYes.run(); }
         });
-        android.widget.TextView stay = Ui.button(this, "Keep going", false, new View.OnClickListener() {
-            @Override public void onClick(View v) { close(); }
+        android.widget.TextView stay = Ui.button(this, no, false, new View.OnClickListener() {
+            @Override public void onClick(View v) { onNo.run(); }
         });
         Ui.paint(stay, 0xFF343B42);
         Ui.add(l, Ui.row(this, leave, stay), 12);
@@ -332,8 +351,7 @@ public class GuardService extends Service {
         attach(l, p);
         banner = true;
         panelOverHome = false;
-        final View mine = l;
-        h.postDelayed(new Runnable() { @Override public void run() { if (panel == mine) close(); } }, 20000);
+        return l;
     }
 
     private void attach(View v, WindowManager.LayoutParams p) {
@@ -343,6 +361,6 @@ public class GuardService extends Service {
     private void close() {
         if (panel == null) return;
         try { wm.removeView(panel); } catch (RuntimeException x) { /* already gone */ }
-        panel = null; banner = false; panelOverHome = false;
+        panel = null; banner = false; workAsk = false; panelOverHome = false;
     }
 }

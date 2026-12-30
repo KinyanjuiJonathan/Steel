@@ -43,6 +43,33 @@ class Engine {
     boolean cold() { return remaining() <= 0; }
     boolean working(long now) { return now < workUntil; }
 
+    // Work Mode cannot be ended, except in a short window that opens every few hours.
+    static final long WINDOW = 5 * MIN;
+    long workFrom = 0, breakEvery = 180 * MIN;
+    int keptGoing = 0; // the last window answered with "keep working"
+
+    void startWork(long ms, long now) {
+        if (working(now)) return;
+        workFrom = now; workUntil = now + ms; keptGoing = 0;
+    }
+
+    private int window(long now) {
+        if (!working(now) || now < workFrom) return 0;
+        long gone = now - workFrom;
+        return gone % breakEvery < WINDOW ? (int) (gone / breakEvery) : 0;
+    }
+
+    boolean mayEndWork(long now) { int w = window(now); return w > 0 && w != keptGoing; }
+    void keepWorking(long now) { int w = window(now); if (w > 0) keptGoing = w; }
+    boolean endWork(long now) { if (!mayEndWork(now)) return false; workUntil = 0; return true; }
+
+    /** When the next window opens, or 0 if Work Mode finishes first. */
+    long nextWindow(long now) {
+        if (!working(now)) return 0;
+        long t = workFrom + (Math.max(0, now - workFrom) / breakEvery + 1) * breakEvery;
+        return t < workUntil ? t : 0;
+    }
+
     /** Lower limits apply now. Higher ones wait for tomorrow once today's time has started. */
     void setLimit(long ms) {
         if (ms <= limit || used < MIN) { limit = ms; pendingLimit = 0; if (cold()) wentCold = true; }

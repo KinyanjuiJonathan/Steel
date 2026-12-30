@@ -172,13 +172,23 @@ public class MainActivity extends Activity {
         }), 24);
         final long now = System.currentTimeMillis();
         if (s.e.working(now)) {
-            Ui.add(body, Ui.text(this, "Work Mode: " + Store.mins(s.e.workUntil - now) + " to go. Distracting apps are locked.", 16, Ui.MUTED), 28);
-            Ui.add(body, Ui.button(this, "End Work Mode", false, new View.OnClickListener() {
-                @Override public void onClick(View v) { s.e.workUntil = 0; s.save(); draw(); }
-            }), 8);
+            Ui.add(body, Ui.head(this, "Work Mode: " + Store.mins(s.e.workUntil - now) + " to go", 22), 28);
+            if (s.e.mayEndWork(now)) {
+                Ui.add(body, Ui.text(this, "You can end it now. This choice closes within 5 minutes.", 16, Ui.MUTED), 6);
+                TextView end = Ui.button(this, "End it", false, new View.OnClickListener() {
+                    @Override public void onClick(View v) { if (!s.e.endWork(System.currentTimeMillis())) toast("The 5 minutes have passed"); s.save(); draw(); }
+                });
+                TextView keep = Ui.button(this, "Keep working", false, new View.OnClickListener() {
+                    @Override public void onClick(View v) { s.e.keepWorking(System.currentTimeMillis()); s.save(); draw(); }
+                });
+                Ui.add(body, Ui.row(this, keep, end), 8);
+            } else {
+                long w = s.e.nextWindow(now);
+                Ui.add(body, Ui.text(this, "Distracting apps are locked. " + (w > 0 ? "You can next end it at " + time(w) + ", for 5 minutes." : "It ends by itself at " + time(s.e.workUntil) + "."), 16, Ui.MUTED), 6);
+            }
         } else {
             Ui.add(body, Ui.text(this, "Work Mode", 16, Ui.MUTED), 28);
-            Ui.add(body, Ui.row(this, work(1), work(2), work(4)), 8);
+            Ui.add(body, Ui.row(this, work(1), work(2), work(4), work(8)), 8);
         }
         kidButtons();
     }
@@ -253,9 +263,18 @@ public class MainActivity extends Activity {
 
     private View work(final int hours) {
         return Ui.button(this, hours + " h", false, new View.OnClickListener() {
-            @Override public void onClick(View v) { s.e.workUntil = System.currentTimeMillis() + hours * 60 * Engine.MIN; s.save(); draw(); }
+            @Override public void onClick(View v) {
+                String out = hours * 60 * Engine.MIN > s.e.breakEvery ? "You get 5 minutes to end it every " + Store.mins(s.e.breakEvery) + ". At any other time, you cannot." : "You cannot end it early.";
+                new AlertDialog.Builder(MainActivity.this).setTitle("Work for " + Store.mins(hours * 60 * Engine.MIN) + "?")
+                    .setMessage(out + " Calls and WhatsApp stay open.").setNegativeButton("Cancel", null)
+                    .setPositiveButton("Start", new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface d, int i) { s.e.startWork(hours * 60 * Engine.MIN, System.currentTimeMillis()); s.save(); draw(); }
+                    }).show();
+            }
         });
     }
+
+    private String time(long t) { return android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(t)); }
 
     private void train() {
         Ui.add(body, Ui.head(this, "Train", 40), 0);
@@ -450,6 +469,17 @@ public class MainActivity extends Activity {
                     @Override public void onClick(DialogInterface d, int i) {
                         s.e.setLimit(m[i] * Engine.MIN); s.save(); draw();
                         if (s.e.pendingLimit > 0) toast("A higher limit starts tomorrow");
+                    }
+                });
+            }
+        });
+        item("Chance to end Work Mode", "Every " + Store.mins(s.e.breakEvery) + ", for 5 minutes", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (s.e.working(System.currentTimeMillis())) { toast("Not during Work Mode"); return; }
+                choose("Chance to end Work Mode", new String[]{"Every hour", "Every 2 h", "Every 3 h", "Every 4 h"}, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int i) {
+                        if (!s.e.working(System.currentTimeMillis())) s.e.breakEvery = (i + 1) * 60 * Engine.MIN;
+                        s.save(); draw();
                     }
                 });
             }
