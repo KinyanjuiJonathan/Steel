@@ -1,5 +1,5 @@
 {
- "version": "1.7",
+ "version": "1.8",
  "date": "2026-12-30",
- "notes": "Steel asks who is using the phone after your fingerprint.\nA Kid Mode button for your phone's quick settings menu.\nKid Mode can start by itself on the days and times you choose."
+ "notes": "In Kid Mode, games now run without internet, so adverts cannot load.\nAn advert that opens the Play Store or a browser sends your child back to the game.\nYou choose which apps keep the internet."
 }
