@@ -135,7 +135,11 @@ public class GuardService extends Service {
         if (!ready(this)) { stopSelf(); return; }
         long up = SystemClock.elapsedRealtime(), dt = Math.min(up - lastTick, 3000), now = System.currentTimeMillis();
         lastTick = up;
-        if (!pm.isInteractive()) { s.e.leave(now); s.save(); return; } // SCREEN_ON starts us again
+        if (!pm.isInteractive()) { // a good moment to update: nobody is using the phone
+            s.e.leave(now); s.save();
+            if (Updater.due(this, now)) Updater.run(this, false, null);
+            return;
+        } // SCREEN_ON starts us again
         if (km.isKeyguardLocked()) {
             s.e.leave(now);
         } else if (s.kidOn()) {

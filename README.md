@@ -35,4 +35,4 @@ The app is written to `out/Steel.apk`.
 2. Put `steel.keystore` in this folder. It is private and is never committed.
 3. Run `./release.sh "What changed"`.
 
-This tests and builds the app, puts it at `docs/Steel.apk`, and pushes it. The download link and page then offer the new version. Older versions stay in the history of that file.
+This tests and builds the app, puts it at `docs/Steel.apk`, and pushes it. Phones with Steel 2.0 or newer update themselves, and the download link and page offer the new version. Older versions stay in the history of that file.

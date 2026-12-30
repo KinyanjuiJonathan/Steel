@@ -198,12 +198,35 @@ public class MainActivity extends Activity {
     }
     private void toast(String t) { Toast.makeText(this, t, Toast.LENGTH_LONG).show(); }
 
+    private void allowInstall() {
+        toast("Turn on the switch for Steel, then come back");
+        go(new Intent("android.settings.MANAGE_UNKNOWN_APP_SOURCES", Uri.fromParts("package", getPackageName(), null)));
+    }
+
+    private void update() {
+        if (Updater.waiting(this) != null && !Updater.mayInstall(this)) { allowInstall(); return; }
+        toast("Checking");
+        Updater.run(this, true, new Updater.Done() {
+            @Override public void say(String m) {
+                toast(m);
+                if (!isDestroyed()) draw();
+            }
+        });
+    }
+
     private void today() {
+        String fresh = Updater.waiting(this);
+        if (fresh != null) {
+            Ui.add(body, Ui.button(this, "Update Steel to " + fresh, true, new View.OnClickListener() {
+                @Override public void onClick(View v) { update(); }
+            }), 0);
+            Ui.add(body, new View(this), 28);
+        }
         if (!GuardService.ready(this)) {
             boolean u = GuardService.hasUsage(this), o = Settings.canDrawOverlays(this);
             final Uri me = Uri.fromParts("package", getPackageName(), null);
             Ui.add(body, Ui.head(this, "Steel is off", 32), 0);
-            Ui.add(body, Ui.text(this, "Turn on two permissions. The first lets Steel see which app is open. The second lets it show its screen on top. It cannot read your messages. It goes online only while blocking adverts in Kid Mode.", 16, Ui.MUTED), 8);
+            Ui.add(body, Ui.text(this, "Turn on two permissions. The first lets Steel see which app is open. The second lets it show its screen on top. It cannot read your messages. It goes online only to update itself and to block adverts in Kid Mode.", 16, Ui.MUTED), 8);
             Ui.add(body, Ui.button(this, u ? "Usage access is on" : "Turn on usage access", !u, new View.OnClickListener() {
                 @Override public void onClick(View v) { go(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)); }
             }), 16);
@@ -603,8 +626,16 @@ public class MainActivity extends Activity {
         });
         String v = "";
         try { v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (android.content.pm.PackageManager.NameNotFoundException x) { /* always there */ }
-        item("Get the latest version", "You have " + v + ". Tap to download the newest, then install it over this one.", new View.OnClickListener() {
-            @Override public void onClick(View w) { go(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/KinyanjuiJonathan/Steel/raw/main/docs/Steel.apk"))); }
+        String fresh = Updater.waiting(this);
+        item(fresh == null ? "Check for a new version" : "Update to version " + fresh, "You have " + v, new View.OnClickListener() {
+            @Override public void onClick(View w) { update(); }
+        });
+        final boolean auto = s.p.getBoolean("autoUpdate", true);
+        item("Update by itself", !auto ? "Off" : Updater.mayInstall(this) ? "On. Steel looks twice a day, while your screen is off." : "Almost. Tap to let Steel install its own updates.", new View.OnClickListener() {
+            @Override public void onClick(View w) {
+                if (auto && !Updater.mayInstall(MainActivity.this)) { allowInstall(); return; }
+                s.p.edit().putBoolean("autoUpdate", !auto).apply(); draw();
+            }
         });
         kidSettings();
         Ui.add(body, Ui.head(this, "Your apps", 28), 32);
