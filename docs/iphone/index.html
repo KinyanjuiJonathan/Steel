@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Steel for iPhone</title>
+<meta name="claude:search" content="A phone-time discipline app for iPhone. An iron bar cools as you spend your daily minutes on distracting apps. You choose 5, 10 or 20 minutes before opening one, press a breather button for slow breathing and a ten-minute timer, and see good days as steel blocks. Charcoal, steel grey and ember orange. It also guides electric guitar practice with a click track and bodyweight workouts, each with ten levels. Like a screen-time limiter or urge-surfing timer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;600&display=swap">
+<style>
+:root{--bg:#15171a;--panel:#22272c;--steel:#6b747d;--ink:#e9ebed;--dim:#a3abb3;--ember:#ff6a1a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+main{max-width:480px;margin:auto;padding:24px 20px 96px}
+h1,h2,button,summary{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05}
+h1{font-size:46px;margin:24px 0 0}h2{font-size:30px;margin:36px 0 8px}p{margin:8px 0;color:var(--dim)}
+[hidden]{display:none!important}
+button,label.b{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;padding:8px 12px;border:0;border-radius:4px;background:var(--panel);color:var(--ink);font-size:20px;cursor:pointer;text-align:center}
+button.go{background:var(--ember);color:var(--bg);min-height:66px;font-size:24px;margin-top:20px}
+button[aria-pressed=true]{background:var(--ember);color:var(--bg)}
+button:disabled{opacity:.4}
+:focus-visible{outline:3px solid #ffc27a;outline-offset:2px}
+.row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1}
+.why{font-size:20px;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+#pic{width:100%;height:200px;object-fit:cover;border-radius:4px;display:block}
+.bar{height:52px;margin:18px 0 8px;border-radius:3px;background:linear-gradient(#59626b,#363d44)}
+.bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#ffc27a,#ff6a1a 60%,#9c2f12);box-shadow:0 0 22px #ff6a1a88;transition:width .6s}
+nav{position:fixed;inset:auto 0 0;display:flex;background:var(--bg);border-top:1px solid #2c3238;padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;color:var(--dim);font-size:18px;min-height:58px}nav button[aria-current=page]{color:var(--ember)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<main>
+<section id="today">
+  <img id="pic" alt="Your why" hidden>
+  <p class="why" id="whyText"></p>
+  <h1 id="left"></h1>
+  <div class="bar"><i id="heat"></i></div>
+  <div id="ask"><p>How long do you need?</p>
+    <div class="row"><button data-min="5">5 min</button><button data-min="10">10 min</button><button data-min="20">20 min</button></div></div>
+  <div id="run" hidden><p id="runText"></p><div class="row"><button id="back">I'm back, stop the clock</button></div></div>
+  <button class="go" id="urge">Need a breather</button>
+</section>
+
+<style>
+#glow{width:230px;height:230px;margin:12px auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#ff8a3d,#d9480f 50%,#d9480f00 70%);animation:br 10s infinite ease-in-out}
+@keyframes br{0%,100%{transform:scale(.6)}40%{transform:scale(1)}}
+#glow b{font:700 26px "Barlow Condensed",sans-serif;color:var(--bg)}
+#clock{text-align:center;margin:0}#tip{text-align:center;color:var(--ink);min-height:26px}
+</style>
+<section id="hold" hidden>
+  <p>Cravings rise, peak and fade. Stay with your breath.</p>
+  <div id="glow"><b id="io">IN</b></div>
+  <h1 id="clock">10:00</h1><p id="tip"></p>
+  <div class="row"><button data-tip="Drop and do ten. Then ten more.">Push-ups</button><button data-tip="Leave the phone. Walk until the timer ends.">Walk</button></div>
+  <div class="row"><button data-tip="One full glass, slowly.">Drink water</button><button id="build">Build something</button></div>
+  <div class="row"><button data-s="g">Play guitar</button><button data-s="w">Work out</button></div>
+  <div class="row"><button id="call">Call someone</button></div>
+  <button class="go" id="held">It passed</button>
+</section>
+
+<section id="check" hidden>
+  <h1>Good. What set it off?</h1><p>Skip anything you like.</p><div id="groups"></div>
+  <button class="go" id="checked">Done</button>
+</section>
+
+<style>
+#wall{display:grid;gap:4px;margin-top:18px}#wall div{display:flex;gap:4px}#wall div:nth-child(even){padding-left:5%}#wall div:nth-child(odd){padding-right:5%}
+#wall i{flex:1;height:24px;background:#1d2125}#wall i.on{background:var(--steel)}#wall i.new{background:var(--ember)}
+</style>
+<section id="train" hidden><h1>Train</h1><div id="tracks"></div>
+  <p style="margin-top:28px">Stop if you feel sharp pain or dizziness. If you have an injury or a health condition, ask a doctor first.</p></section>
+
+<style>.six{display:flex;gap:4px;margin:14px 0 8px}.six i{flex:1;height:16px;background:#2c3238}.six i.on{background:var(--ember)}#sClock{font-size:72px;margin:28px 0}#sText{font-size:20px;color:var(--ink);min-height:90px}</style>
+<section id="session" hidden><p id="sPos"></p><h1 id="sTitle"></h1><p id="sText"></p><h1 id="sClock"></h1>
+  <div class="row" id="sClickRow"><button id="sClick"></button></div><button class="go" id="sNext"></button><div class="row"><button id="sStop">Stop</button></div></section>
+
+<section id="patterns" hidden>
+  <h1 id="good"></h1><p>A good day ends with time left. A bad day never takes a block away.</p>
+  <div id="wall"></div><h2 id="heldN"></h2><p id="trig"></p><h2 id="awN"></h2><div id="aw"></div>
+</section>
+
+<style>
+label{display:block;margin-top:18px;color:var(--dim)}
+label.b{display:flex;color:var(--ink);font:700 20px "Barlow Condensed",sans-serif;margin-top:10px}
+input,textarea,select{display:block;width:100%;min-height:50px;margin-top:6px;padding:12px;border:1px solid #3a4249;border-radius:4px;background:var(--panel);color:var(--ink);font:17px/1.4 Barlow,sans-serif}
+#file{position:absolute;opacity:0;width:1px;height:1px;min-height:0}ol{padding-left:22px;color:var(--dim)}li{margin:8px 0}li b{color:var(--ink)}
+</style>
+<section id="settings" hidden>
+  <h1>Settings</h1>
+  <h2>Lock your apps</h2>
+  <p>Steel can't close other apps on an iPhone, so let Screen Time do it:</p>
+  <ol><li>Open the iPhone's <b>Settings</b>, then <b>Screen Time</b>, then <b>App Limits</b>.</li>
+  <li>Tap <b>Add Limit</b>, choose your distracting apps, and set the same daily time as below.</li>
+  <li>Set a Screen Time passcode, then turn on <b>Block at End of Limit</b>. Ask someone you trust to choose the passcode.</li>
+  <li>In <b>Always Allowed</b>, add WhatsApp. Phone calls stay available.</li></ol>
+  <h2>Your Steel</h2>
+  <label for="why">Your why</label><textarea id="why" rows="2" placeholder="One sentence that matters to you"></textarea>
+  <label class="b" for="file">Choose a photo</label><input type="file" id="file" accept="image/*">
+  <p>The photo stays on this phone.</p>
+  <label for="limit">Daily limit</label><select id="limit"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">1 hour</option><option value="90">1 h 30 min</option><option value="120">2 hours</option></select>
+  <p id="limitNote"></p>
+  <label for="phone">Number to call</label><input id="phone" type="tel" autocomplete="off" placeholder="Someone you trust">
+  <label for="ideas">Things to build, one per line</label><textarea id="ideas" rows="4"></textarea>
+</section>
+</main>
+<style>#cheer{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;justify-content:center;padding:24px;max-width:480px;margin:auto}#cheer h1{color:var(--ember);font-size:clamp(36px,12vw,56px)}#aw h3{margin:14px 0 0;font:700 22px "Barlow Condensed",sans-serif;color:var(--ember)}#aw p{margin:0}</style>
+<div id="cheer" role="dialog" aria-modal="true" aria-label="Achievement" hidden><p>Congratulations</p><h1 id="cWord"></h1><div class="bar"><i></i></div><h2 id="cTitle" style="margin-top:8px"></h2><button class="go" id="cOk">Keep going</button></div>
+<nav id="nav"><button data-v="today">Today</button><button data-v="train">Train</button><button data-v="patterns">Patterns</button><button data-v="settings">Settings</button></nav>
+<script>{
+const $=i=>document.getElementById(i),KEY='steel1';
+let s={t:0,day:'',used:0,limit:90,next:0,cold:false,good:0,held:0,urges:[],why:'',phone:'',g:{l:1,at:0,n:0,last:''},w:{l:1,at:0,n:0,last:''},aw:{},cheer:[],ideas:'Sketch something you can see\nWrite down one project idea\nFix one small thing\nRead two pages',run:null};
+let view='today',cloud=null,cloudOk=false,timer=0,end=0,pick={};
+try{Object.assign(s,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
+const dayKey=()=>{const d=new Date(Date.now()-5*36e5),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+const mins=m=>{m=Math.ceil(m);return m<60?m+(m===1?' minute':' minutes'):Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
+const left=()=>Math.max(0,s.limit-s.used);
+const CHORDS=["Em to Am", "Am to C", "G to D", "C to G", "G, D, Em, C", "A, D, E", "Small F to C", "Bm to G", "Full barre F to C", "A song's chords, without stopping"],RIFF=["E5 power chord with palm muting, down strokes only", "Move between E5 and G5, palm muted", "E5, G5, A5. Keep the unused strings quiet", "A5, C5, D5, two bars each", "Two down strokes per click on E5 and A5", "A gallop on the low E: one long, two short", "Palm mute, then open up on beats 2 and 4", "Alternate picking on a one-string riff", "Slide between power chords without lifting", "Write your own four-bar riff"],LEAD=["A minor pentatonic, first shape (frets 5 to 8), going up", "The same shape, up and down", "The same shape, strict down-up picking", "Hammer-ons on every string of the shape", "Pull-offs on every string of the shape", "Bends: G string, fret 7, up two frets in pitch", "Vibrato: hold each note for four clicks", "A minor pentatonic, second shape (frets 7 to 10)", "Join the first and second shapes", "Improvise over a backing track"],PUSH=[6,8,10,5,6,8,10,12,14,16];
+const bpm=l=>55+5*l,rounds=l=>l<3?2:3;
+function steps(k,l){const i=l-1,b=bpm(l);if(k==='g')return [['Warm up','Frets 1, 2, 3, 4 with one finger each, on every string. One note per click.',180,b],['Chord changes',CHORDS[i]+'. Change every four clicks.',180,b],['Riff',RIFF[i]+'.',180,b],['Lead',LEAD[i]+'.',180,b],['Play what you love','Any song or riff. Turn it up.',180,0]];
+  const a=[['Warm up','March on the spot, circle your arms, loosen your hips.',120,0]],R=rounds(l);
+  for(let r=1;r<=R;r++){const o=`Round ${r} of ${R}. `;a.push([8+2*i+' squats',o+'Heels down, chest up.',0,0],[PUSH[i]+(l<4?' knee push-ups':' push-ups'),o+'Body straight, slow on the way down.',0,0],[5+i+' lunges each leg',o+'Step back, then drive up.',0,0],[10+2*i+' glute bridges',o+'Squeeze at the top.',0,0],['Plank',o+'Hold and keep breathing.',20+5*i,0]);if(r<R)a.push(['Rest','Walk around and breathe.',60,0])}
+  a.push(['Cool down','Stretch your legs, chest and hips.',120,0]);return a}
+let ses=null,ac=null,src=null,clickOn=false;
+function hush(){if(src){try{src.stop()}catch{}src=null}}
+function click(b){hush();if(!clickOn||!b)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();const n=Math.round(ac.sampleRate*60/b),u=ac.createBuffer(1,n,ac.sampleRate),d=u.getChannelData(0);for(let i=0;i<ac.sampleRate*.04;i++)d[i]=.6*Math.sin(i*2*Math.PI*1200/ac.sampleRate)*Math.exp(-i/(ac.sampleRate*.008));src=ac.createBufferSource();src.buffer=u;src.loop=true;src.connect(ac.destination);src.start()}catch{}}
+function begin(k){clearInterval(timer);ses={k,a:steps(k,s[k].l),i:0};clickOn=k==='g';show('session');step()}
+function step(){clearInterval(timer);const [t,d,sec,b]=ses.a[ses.i],last=ses.i===ses.a.length-1;$('sPos').textContent=`Step ${ses.i+1} of ${ses.a.length}`;$('sTitle').textContent=t;$('sText').textContent=d;$('sNext').textContent=last?'Finish':'Next';$('sClickRow').hidden=!b;$('sClick').textContent=clickOn?`Click on, ${b} a minute`:'Click off';$('sClock').textContent='';click(b);
+  if(sec){const e=Date.now()+sec*1e3,f=()=>{const l=Math.max(0,Math.ceil((e-Date.now())/1e3));$('sClock').textContent=l?Math.floor(l/60)+':'+String(l%60).padStart(2,'0'):'Done';if(!l){clearInterval(timer);hush()}};f();timer=setInterval(f,250)}}
+function finish(){clearInterval(timer);hush();const x=s[ses.k];roll();if(x.last!==s.day){x.last=s.day;x.n++;x.at++;if(x.at>5){if(x.l<10){x.l++;x.at=0;x.e=x.l}else x.at=6}save()}show('train')}
+const WORDS=["UNBREAKABLE", "RELENTLESS", "IRONCLAD", "UNSHAKEN", "FORGED", "TITAN", "FEARLESS", "STEADFAST", "UNSTOPPABLE", "WARRIOR", "DISCIPLINED", "HARDENED", "CONQUEROR", "RESOLUTE", "INDOMITABLE", "TEMPERED", "LIONHEART", "UNYIELDING"];
+const AW=[['good',[1,3,7,14,30,60,100,365],'good day',()=>s.good],['guitar',[1,10,25,50,100],'guitar session',()=>s.g.n],['workout',[1,10,25,50,100],'workout',()=>s.w.n],['breath',[1,10,50],'breather',()=>s.held],['gl',[5,10],'Guitar level',()=>s.g.e||1],['wl',[5,10],'Workout level',()=>s.w.e||1]];
+const awName=(k,o,n)=>k.length===2?o+' '+n:n===1?'First '+o:n+' '+o+'s';
+function awards(){let left=[];for(const [k,m,o,f] of AW)for(const n of m)if(f()>=n&&!s.aw[k+n]){if(!left.length)left=[...WORDS].sort(()=>Math.random()-.5);const w=left.pop();s.aw={...s.aw,[k+n]:w};s.cheer=[...s.cheer,[w,awName(k,o,n)]]}
+  const c=s.cheer[0];if(c&&(view==='today'||view==='train'||view==='patterns')){$('cWord').textContent=c[0];$('cTitle').textContent=c[1];if($('cheer').hidden){$('cheer').hidden=false;$('cOk').focus()}}else $('cheer').hidden=true}
+let push=0;
+function save(){s.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}
+  clearTimeout(push);push=setTimeout(async()=>{if(cloud&&cloudOk)try{await cloud.set(JSON.parse(JSON.stringify(s)))}catch{}},600)}
+function roll(){const k=dayKey();if(k<=s.day)return;if(s.day&&!s.cold)s.good++;
+  s.day=k;s.used=0;s.cold=false;s.run=null;if(s.next){s.limit=s.next;s.next=0}save()}
+function show(v){view=v;for(const x of ['today','train','session','hold','check','patterns','settings'])$(x).hidden=x!==v;
+  $('nav').hidden=v==='hold'||v==='check'||v==='session';for(const b of $('nav').children)b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0);draw()}
+function top(k){const n={};let best='';for(const u of s.urges)if(u[k]){n[u[k]]=(n[u[k]]||0)+1;if(!best||n[u[k]]>n[best])best=u[k]}return best}
+function draw(){roll();
+  $('whyText').textContent=s.why;$('left').textContent=left()?mins(left())+' left':'The iron is cold';$('heat').style.width=100*left()/s.limit+'%';
+  const r=s.run,now=Date.now();$('ask').hidden=!!r||!left();$('run').hidden=!r;
+  if(r){const m=(r.end-now)/6e4;$('runText').textContent=m>0?mins(m)+' on the clock. Go, then come back.':"Time's up. Put it down.";$('back').textContent=m>0?"I'm back, stop the clock":'Done'}
+  $('good').textContent=s.good+(s.good===1?' good day':' good days');
+  const rows=Math.max(3,Math.ceil(s.good/7));let w='';for(let y=rows-1;y>=0;y--){w+='<div>';for(let x=0;x<7;x++){const i=y*7+x;w+=`<i class="${i<s.good?i===s.good-1?'new':'on':''}"></i>`}w+='</div>'}$('wall').innerHTML=w;
+  $('heldN').textContent=s.held+(s.held===1?' urge passed':' urges passed');
+  $('tracks').innerHTML=[['g','Electric guitar',`15 minutes at ${bpm(s.g.l)} beats a minute. Any day.`],['w','Workout',`${rounds(s.w.l)} rounds, no equipment. Three days a week, with a rest day between.`]].map(([k,t,d])=>{const x=s[k];return `<h2>${t}</h2><p>Level ${+x.l} of 10. ${d}</p><div class="six">${[0,1,2,3,4,5].map(i=>`<i class="${i<x.at?'on':''}"></i>`).join('')}</div><p>${+x.n} session${x.n===1?'':'s'} done.${x.l<10?` ${6-x.at} more to level ${x.l+1}.`:''}${x.last===s.day?' Today is done.':''}</p><button class="go" data-s="${k}">Start</button><div class="row"><button data-k="${k}" data-d="-1"${x.l<2?' disabled':''}>Easier</button><button data-k="${k}" data-d="1"${x.l>9?' disabled':''}>Harder</button></div>`}).join('');
+  let got=0;$('aw').innerHTML=AW.map(([k,m,o])=>{const nx=m.find(n=>!s.aw[k+n]);return m.filter(n=>WORDS.includes(s.aw[k+n])).map(n=>{got++;return `<h3>${s.aw[k+n]}</h3><p>${awName(k,o,n)}</p>`}).join('')+(nx?`<p style="margin-top:10px">Next: ${awName(k,o,nx)}</p>`:'')}).join('');$('awN').textContent=`Achievements, ${got} of 25`;awards();
+  const p=top('place'),c=top('company'),m=top('mood');
+  $('trig').textContent=s.urges.length<3?'Your most common triggers show here after three check-ins.':'Mostly '+top('when')+(p?p==='Bed'?', in bed':p==='Travel'?', while travelling':', at '+p.toLowerCase():'')+(c?c==='Alone'?', alone':', with '+c.toLowerCase():'')+(m?', when '+m.toLowerCase():'')+'.';
+  $('limitNote').textContent=s.next?mins(s.next)+' starts tomorrow.':'A higher limit starts tomorrow. A lower one starts now.';
+  for(const k of ['why','phone','ideas'])if(document.activeElement!==$(k))$(k).value=s[k];$('limit').value=s.next||s.limit}
+for(const b of document.querySelectorAll('[data-min]'))b.onclick=()=>{roll();const m=Math.min(+b.dataset.min,left());if(!m)return draw();s.used+=m;if(!left())s.cold=true;s.run={end:Date.now()+m*6e4,m};save();draw()};
+$('back').onclick=()=>{if(s.run){const back=Math.min(s.run.m,Math.max(0,Math.floor((s.run.end-Date.now())/6e4)));s.used-=back;if(left())s.cold=false;s.run=null;save();draw()}};
+$('urge').onclick=()=>{end=Date.now()+6e5;$('tip').textContent='';show('hold');clearInterval(timer);const t0=Date.now();
+  timer=setInterval(()=>{const l=Math.max(0,Math.ceil((end-Date.now())/1e3));$('clock').textContent=l?Math.floor(l/60)+':'+String(l%60).padStart(2,'0'):'The wave has passed';$('io').textContent=(Date.now()-t0)%1e4<4e3?'IN':'OUT'},250);
+  const g=$('glow');g.style.animation='none';g.offsetWidth;g.style.animation=''};
+for(const b of document.querySelectorAll('[data-tip]'))b.onclick=()=>$('tip').textContent=b.dataset.tip;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)begin(b.dataset.s)});
+$('tracks').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){const x=s[b.dataset.k];x.l=Math.min(10,Math.max(1,x.l+ +b.dataset.d));x.at=0;save();draw()}});
+$('sNext').onclick=()=>{if(ses.i<ses.a.length-1){ses.i++;step();scrollTo(0,0)}else finish()};
+$('sStop').onclick=()=>{clearInterval(timer);hush();show('train')};$('sClick').onclick=()=>{clickOn=!clickOn;const b=ses.a[ses.i][3];click(b);$('sClick').textContent=clickOn?`Click on, ${b} a minute`:'Click off'};
+$('cOk').onclick=()=>{s.cheer=s.cheer.slice(1);save();draw()};
+$('build').onclick=()=>{const a=s.ideas.split('\n').map(x=>x.trim()).filter(Boolean);$('tip').textContent=a[Math.floor(Math.random()*a.length)]||'Make something small.'};
+$('call').onclick=()=>{if(!s.phone){$('tip').textContent='Add a number in Settings first.';return}$('tip').textContent='Call '+s.phone;const a=document.createElement('a');a.href='tel:'+s.phone.replace(/[^+\d]/g,'');a.target='_top';a.click()};
+const G={mood:['Bored','Stressed','Tired','Lonely'],place:['Home','Work','Travel','Bed'],company:['Alone','Friends','Family']};
+$('held').onclick=()=>{clearInterval(timer);s.held++;save();pick={};
+  $('groups').innerHTML=Object.entries(G).map(([k,a])=>`<p>${k[0].toUpperCase()+k.slice(1)}</p><div class="row">${a.map(x=>`<button data-g="${k}" aria-pressed="false" style="font-size:17px;padding:4px">${x}</button>`).join('')}</div>`).join('');show('check')};
+$('groups').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=b.dataset.g;pick[g]=pick[g]===b.textContent?'':b.textContent;for(const x of $('groups').querySelectorAll(`[data-g=${g}]`))x.setAttribute('aria-pressed',x.textContent===pick[g])};
+$('checked').onclick=()=>{const h=new Date().getHours();s.urges.push({when:h<5||h>20?'at night':h<12?'in the morning':h<17?'in the afternoon':'in the evening',...pick});s.urges=s.urges.slice(-200);save();show('today')};
+for(const k of ['why','phone','ideas'])$(k).oninput=()=>{s[k]=$(k).value;save()};
+$('limit').onchange=()=>{const v=+$('limit').value;if(v<=s.limit||s.used<1){s.limit=v;s.next=0;if(!left())s.cold=true}else s.next=v;save();draw()};
+const pic=u=>{$('pic').hidden=!u;if(u)$('pic').src=u};try{pic(localStorage.getItem(KEY+'pic'))}catch{}
+$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;try{const i=new Image();i.src=URL.createObjectURL(f);await i.decode();const k=Math.min(1,900/i.width),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',.8);pic(u);localStorage.setItem(KEY+'pic',u)}catch{}show('today')};
+for(const b of $('nav').children)b.onclick=()=>show(b.dataset.v);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hush();else draw()});setInterval(()=>{if(view==='today')draw()},15e3);
+const fresh=!s.day;show('today');
+(async()=>{try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;
+  cloud=db.doc('data/users/'+id+'/state');const g=await cloud.get();
+  if(g.exists){const d=g.data();if(fresh||d.t>s.t){s={...s,...JSON.parse(JSON.stringify(d))};draw()}}
+  if(g.exists||!g.metadata?.fromCache)cloudOk=true}catch{}})();
+}</script></body></html>

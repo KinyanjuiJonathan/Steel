@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Steel: take your time back</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Download Steel, a minimalist Android app that limits time on your phone.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;600&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#15171a;color:#e9ebed;color-scheme:dark;font:18px/1.55 Barlow,system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:56px 22px 72px}h1,h2,.go{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05}
+h1{font-size:clamp(64px,18vw,120px);margin:0}h2{font-size:32px;margin:52px 0 10px}p,li{color:#a3abb3}li{margin:8px 0}b{color:#e9ebed}a{color:#ff8a3d}
+.bar{height:64px;margin:20px 0 28px;border-radius:3px;background:linear-gradient(#59626b,#363d44)}.bar i{display:block;width:70%;height:100%;border-radius:3px;background:linear-gradient(90deg,#ffc27a,#ff6a1a 60%,#9c2f12);box-shadow:0 0 30px #ff6a1a88}
+.go{display:block;text-align:center;background:#ff6a1a;color:#15171a;text-decoration:none;font-size:28px;padding:20px;border-radius:4px;margin-top:28px}:focus-visible{outline:3px solid #ffc27a;outline-offset:3px}
+#notes{white-space:pre-line;overflow-wrap:anywhere}ol{padding-left:24px}
+</style></head><body><main>
+<h1>Steel</h1><div class="bar"><i></i></div>
+<p style="font-size:22px;color:#e9ebed;margin:0">Your phone gets a set amount of time each day. When the iron goes cold, the distracting apps close.</p>
+<a class="go" href="https://github.com/KinyanjuiJonathan/Steel/releases/latest/download/Steel.apk">Download for Android</a>
+<p id="ver">Latest version, for Android 8 or newer</p>
+<section id="new" hidden><h2>What's new</h2><p id="notes"></p></section>
+<h2>Install it</h2>
+<ol><li>Tap <b>Download for Android</b> and open the file.</li><li>If your phone asks, allow your browser to install apps.</li><li>Open Steel and turn on the two permissions it shows.</li><li>If a switch is grey, tap <b>App info</b> in Steel, then the three dots, then <b>Allow restricted settings</b>.</li></ol>
+<p>To update, download again and install over the old version. Your settings and progress stay.</p>
+<h2>On an iPhone</h2>
+<p><a href="iphone/">Open Steel for iPhone</a> in Safari, tap Share, then <b>Add to Home Screen</b>. It cannot close other apps, so it works alongside Screen Time.</p>
+<p style="margin-top:52px"><a href="https://github.com/KinyanjuiJonathan/Steel">Source code</a> and <a href="https://github.com/KinyanjuiJonathan/Steel/releases">all versions</a></p>
+</main><script>
+fetch('https://api.github.com/repos/KinyanjuiJonathan/Steel/releases/latest').then(r=>r.ok?r.json():0).then(d=>{if(!d)return;
+document.getElementById('ver').textContent='Version '+d.tag_name.replace(/^v/,'')+', '+new Date(d.published_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})+'. For Android 8 or newer.';
+if(d.body){document.getElementById('notes').textContent=d.body;document.getElementById('new').hidden=false}}).catch(()=>{});
+</script></body></html>
