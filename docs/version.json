@@ -1,5 +1,5 @@
 {
- "version": "1.5",
+ "version": "1.6",
  "date": "2026-12-30",
- "notes": "Kid Mode with your chosen apps, no notifications and fewer adverts.\nFingerprint lock.\nGuitar and workout sessions with 10 levels.\nAchievements, and an analysis of your last week.\nA button in Settings to get the latest version."
+ "notes": "Work Mode now stays on until the time is up.\nEvery 3 hours you get 5 minutes to end it or keep working. You can change how often in Settings.\nWork Mode can also run for 8 hours."
 }
