@@ -1,5 +1,5 @@
 {
- "version": "1.8",
+ "version": "1.9",
  "date": "2026-12-30",
- "notes": "In Kid Mode, games now run without internet, so adverts cannot load.\nAn advert that opens the Play Store or a browser sends your child back to the game.\nYou choose which apps keep the internet."
+ "notes": "Kid Mode is now at the top of the Today screen.\nSteel can add a Kid Mode button to your quick settings or home screen for you."
 }
