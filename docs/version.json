@@ -1,7 +1,7 @@
 {
- "version": "2.0",
- "code": 11,
- "sha256": "9a95244408a965689b0486a6ffa85e8068fc0f79c40ad361b961395fcce2e075",
+ "version": "2.1",
+ "code": 12,
+ "sha256": "740a4ab68063bdeb64ad251b42b928068f796a0508c72ea60f5ad43489d9e415",
  "date": "2026-12-30",
- "notes": "Steel now updates itself. This is the last version you need to download by hand."
+ "notes": "Settings opens faster.\nAdult Mode and Kid Mode are always shown at the top, and one tap switches.\nYour fingerprint goes straight to Adult Mode.\nThe Kid Mode button on your phone and the app always match."
 }
