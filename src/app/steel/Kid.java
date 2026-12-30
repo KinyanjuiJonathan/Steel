@@ -16,14 +16,26 @@ class Kid {
         s.p.edit().putBoolean("kid", true).putLong("kidFrom", now).putLong("kidUntil", ms == 0 ? 0 : now + ms).commit();
         silence(c, true);
         AdBlockService.on(c);
-        GuardService.start(c);
+        changed(c);
+    }
+
+    /** The app, the quick settings button and the notice all show the same mode. */
+    private static void changed(Context c) {
+        GuardService.start(c); // redraws its notice
+        KidTile.refresh(c);
+        MainActivity.modeChanged();
+    }
+
+    /** Opens Steel to switch: "adult" asks for the fingerprint at once, "kid" finishes what Kid Mode still needs. */
+    static android.content.Intent steel(Context c, String to) {
+        return new android.content.Intent(c, MainActivity.class).putExtra("to", to).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
     /** For the one-tap buttons. Starts Kid Mode and gives the home screen, or gives Steel if something is needed first. */
     static android.content.Intent quick(Context c) {
         Store s = Store.get(c);
-        if (s.kidOn() || !GuardService.ready(c) || !Finger.enrolled(c) || !AdBlockService.allowed(c))
-            return new android.content.Intent(c, MainActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (s.kidOn()) return steel(c, "adult");
+        if (!GuardService.ready(c) || !Finger.enrolled(c) || !AdBlockService.allowed(c)) return steel(c, "kid");
         start(c, s.kidLength());
         return new android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
     }
@@ -38,6 +50,7 @@ class Kid {
         if (s.kidDue(now) > 0) s.schedDone(now); // you ended it, so the schedule waits for the next day
         silence(c, false);
         AdBlockService.off(c);
+        changed(c);
     }
 
     /** Do Not Disturb that lets calls ring and keeps video sound on. The old settings come back afterwards. */

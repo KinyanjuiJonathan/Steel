@@ -103,7 +103,7 @@ public class GuardService extends Service {
             NotificationManager.class.getMethod("createNotificationChannel", ch).invoke(nm, c);
             b = Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(this, "run");
         } catch (Exception x) { b = new Notification.Builder(this); }
-        return b.setSmallIcon(R.drawable.ic_note).setContentTitle("Steel is on").setOngoing(true)
+        return b.setSmallIcon(R.drawable.ic_note).setContentTitle(s.kidOn() ? "Kid Mode is on" : "Adult Mode").setOngoing(true)
             .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)).build();
     }
 
@@ -211,7 +211,7 @@ public class GuardService extends Service {
         Ui.add(l, Ui.button(this, "Parent", false, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 kidPause = SystemClock.elapsedRealtime() + 3000;
-                startActivity(new Intent(GuardService.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                startActivity(Kid.steel(GuardService.this, "adult"));
                 close();
             }
         }), back ? 12 : 28);

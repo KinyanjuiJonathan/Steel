@@ -3,5 +3,6 @@ package android.service.quicksettings;
 public final class Tile {
     public void setState(int s) {}
     public void setLabel(CharSequence l) {}
+    public void setSubtitle(CharSequence l) {}
     public void updateTile() {}
 }

@@ -18,6 +18,9 @@ class Ui {
     static final int BG = 0xFF15171A, PANEL = 0xFF22272C, STEEL = 0xFF6B747D, TEXT = 0xFFE9EBED, MUTED = 0xFFA3ABB3, EMBER = 0xFFFF6A1A;
     static final Typeface HEAVY = Typeface.create("sans-serif-condensed", Typeface.BOLD);
 
+    private static Bitmap photo;
+    private static long photoAt;
+
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
     static LinearLayout col(Context c) {
@@ -83,7 +86,11 @@ class Ui {
         Context c = l.getContext();
         Store s = Store.get(c);
         if (s.photo.exists()) {
-            Bitmap b = BitmapFactory.decodeFile(s.photo.getPath());
+            if (photo == null || photoAt != s.photo.lastModified()) {
+                photo = BitmapFactory.decodeFile(s.photo.getPath());
+                photoAt = s.photo.lastModified();
+            }
+            Bitmap b = photo;
             if (b != null) {
                 ImageView i = new ImageView(c);
                 i.setImageBitmap(b);

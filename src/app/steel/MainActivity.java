@@ -42,7 +42,10 @@ import org.json.JSONArray;
 public class MainActivity extends Activity {
     private static final int PHOTO = 1, CONTACT = 2, VPN = 3;
     private static long unlockedAt;
-    private boolean asked, internal, choosing;
+    private boolean asked, internal;
+    private static MainActivity shown;
+    private LinearLayout modes;
+    private int drawing;
     private LinearLayout nav;
     private Insights week;
     private static final String[] TABS = {"Today", "Train", "Patterns", "Settings"};
@@ -60,7 +63,12 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         s = Store.get(this);
         if (b != null) tab = b.getInt("tab");
+        if (b != null || (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) getIntent().removeExtra("to"); // already done
         LinearLayout root = Ui.col(this);
+        modes = new LinearLayout(this);
+        int e = Ui.dp(this, 24);
+        modes.setPadding(e, Ui.dp(this, 12), e, Ui.dp(this, 4));
+        root.addView(modes);
         scroll = new ScrollView(this);
         body = Ui.col(this);
         int m = Ui.dp(this, 24);
@@ -83,8 +91,28 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("tab", tab); }
-    @Override protected void onResume() { super.onResume(); GuardService.start(this); internal = false; week = null; if (unlockedAt > System.currentTimeMillis()) unlockedAt = Long.MAX_VALUE; draw(); if (locked() && !s.kidOn() && !asked) { asked = true; unlock(); } h.postDelayed(refresh, 30000); }
-    @Override protected void onPause() { super.onPause(); h.removeCallbacks(refresh); s.save(); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); if (i.hasExtra("to")) asked = false; }
+
+    @Override protected void onResume() {
+        super.onResume();
+        shown = this;
+        GuardService.start(this);
+        internal = false;
+        week = null;
+        if (unlockedAt > System.currentTimeMillis()) unlockedAt = Long.MAX_VALUE;
+        draw();
+        Apps.load(this, new Runnable() { @Override public void run() { if (tab == 3 && !isDestroyed()) draw(); } });
+        h.postDelayed(refresh, 30000);
+        String to = getIntent().getStringExtra("to");
+        getIntent().removeExtra("to");
+        if ("kid".equals(to) && !s.kidOn()) startKid(s.kidLength());
+        else if (locked() && !asked && (!s.kidOn() || "adult".equals(to))) { asked = true; unlock(); }
+    }
+
+    /** Kid Mode was switched from outside this screen. */
+    static void modeChanged() { if (shown != null) shown.draw(); }
+
+    @Override protected void onPause() { super.onPause(); shown = null; h.removeCallbacks(refresh); s.save(); }
 
     @Override protected void onStop() {
         super.onStop();
@@ -99,36 +127,37 @@ public class MainActivity extends Activity {
 
     private void unlock() {
         if (!Finger.enrolled(this)) { open(); return; } // the prints were removed from the phone
-        Finger.ask(this, s.kidOn() ? "End Kid Mode" : "Open Steel", new Finger.Done() {
+        Finger.ask(this, s.kidOn() ? "Switch to Adult Mode" : "Open Steel", new Finger.Done() {
             @Override public void ok() { open(); }
             @Override public void no(String why) { if (why.length() > 0) toast(why); }
         });
     }
 
+    /** The fingerprint is the adult's, so it always leads to Adult Mode. */
     private void open() {
-        choosing = !s.kidOn();
-        if (s.kidOn()) Kid.end(this);
         unlockedAt = Long.MAX_VALUE;
+        if (s.kidOn()) { Kid.end(this); toast("Adult Mode"); }
         draw();
     }
 
-    private void choosePage() {
-        Ui.add(body, Ui.head(this, "Who is using the phone?", 40), 100);
-        TextView me = Ui.button(this, "Me", true, new View.OnClickListener() {
-            @Override public void onClick(View v) { choosing = false; draw(); }
+    /** Always on top: which mode the phone is in, and the way to the other one. */
+    private void modeSwitch() {
+        final boolean k = s.kidOn();
+        modes.removeAllViews();
+        TextView a = Ui.button(this, "Adult Mode", !k, new View.OnClickListener() {
+            @Override public void onClick(View v) { if (locked()) unlock(); }
         });
-        final long ms = s.kidLength();
-        TextView kid = Ui.button(this, "My child, " + (ms == 0 ? "no limit" : Store.mins(ms)), false, new View.OnClickListener() {
-            @Override public void onClick(View v) { startKid(ms); }
+        TextView b = Ui.button(this, "Kid Mode", k, new View.OnClickListener() {
+            @Override public void onClick(View v) { if (!s.kidOn()) startKid(s.kidLength()); }
         });
-        for (TextView t : new TextView[]{me, kid}) { t.setTextSize(26); t.setMinHeight(Ui.dp(this, 96)); }
-        Ui.add(body, me, 32);
-        Ui.add(body, kid, 12);
+        a.setContentDescription(k ? "Switch to Adult Mode" : "Adult Mode is on");
+        b.setContentDescription(k ? "Kid Mode is on" : "Switch to Kid Mode");
+        for (TextView t : new TextView[]{a, b}) t.setMinHeight(Ui.dp(this, 48));
+        modes.addView(Ui.row(this, a, b), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     private long kidAsked = -1;
     private void startKid(long ms) {
-        choosing = false;
         if (!GuardService.ready(this)) { toast("Turn Steel on first"); draw(); return; }
         if (!Finger.enrolled(this)) { toast("Add your fingerprint in the phone's settings first. It is what ends Kid Mode."); draw(); return; }
         Intent ask = AdBlockService.allowed(this) ? null : VpnService.prepare(this);
@@ -173,22 +202,23 @@ public class MainActivity extends Activity {
 
     private void lockPage() {
         boolean k = s.kidOn();
-        Ui.add(body, Ui.head(this, k ? "Kid Mode is on" : "Steel is locked", 40), 120);
+        Ui.add(body, Ui.head(this, k ? "Kid Mode is on" : "Steel is locked", 40), 90);
         long until = s.p.getLong("kidUntil", 0), now = System.currentTimeMillis();
-        String line = !k ? "Use your fingerprint to open it." : until == 0 ? "Your fingerprint ends it." : until <= now ? "Time is up. Your fingerprint ends it."
-            : Store.mins(until - now) + " left. Your fingerprint ends it.";
+        String line = !k ? "Your fingerprint opens Adult Mode. Kid Mode needs no fingerprint to start." : until == 0 ? "Your fingerprint goes back to Adult Mode." : until <= now ? "Time is up. Your fingerprint goes back to Adult Mode."
+            : Store.mins(until - now) + " left. Your fingerprint goes back to Adult Mode.";
         Ui.add(body, Ui.text(this, line, 18, Ui.MUTED), 8);
-        Ui.add(body, Ui.button(this, k ? "End Kid Mode" : "Unlock", true, new View.OnClickListener() {
+        Ui.add(body, Ui.button(this, k ? "Switch to Adult Mode" : "Unlock", true, new View.OnClickListener() {
             @Override public void onClick(View v) { unlock(); }
         }), 28);
     }
 
     private void draw() {
         Store.get(this);
+        drawing++;
+        modeSwitch();
         body.removeAllViews();
-        nav.setVisibility(locked() || choosing ? View.GONE : View.VISIBLE);
+        nav.setVisibility(locked() ? View.GONE : View.VISIBLE);
         if (locked()) { lockPage(); return; }
-        if (choosing) { choosePage(); return; }
         for (int i = 0; i < 4; i++) tabs[i].setTextColor(i == tab ? Ui.EMBER : Ui.MUTED);
         if (tab == 0) today(); else if (tab == 1) train(); else if (tab == 2) patterns(); else settings();
     }
@@ -279,7 +309,7 @@ public class MainActivity extends Activity {
     }
 
     private void kidButtons() {
-        Ui.add(body, Ui.head(this, "Kid Mode", 22), 0);
+        Ui.add(body, Ui.head(this, "Start Kid Mode for", 22), 0);
         Ui.add(body, Ui.row(this, kid("30 min", 30), kid("1 h", 60), kid("2 h", 120), kid("No limit", 0)), 8);
     }
 
@@ -311,8 +341,9 @@ public class MainActivity extends Activity {
         final List<String[]> list = kidList();
         StringBuilder names = new StringBuilder();
         for (String[] a : list) if (on.contains(a[0])) names.append(names.length() > 0 ? ", " : "").append(a[1]);
-        item("Apps your child can open", names.length() > 0 ? names.toString() : "None yet", new View.OnClickListener() {
+        item("Apps your child can open", Apps.all == null ? "Loading" : names.length() > 0 ? names.toString() : "None yet", new View.OnClickListener() {
             @Override public void onClick(View v) {
+                if (Apps.all == null) return;
                 String[] n = new String[list.size()];
                 boolean[] c = new boolean[n.length];
                 for (int i = 0; i < n.length; i++) { n[i] = list.get(i)[1]; c[i] = on.contains(list.get(i)[0]); }
@@ -330,8 +361,9 @@ public class MainActivity extends Activity {
             mine.add(a);
             if (net.contains(a[0])) online.append(online.length() > 0 ? ", " : "").append(a[1]);
         }
-        item("Apps that keep the internet", (online.length() > 0 ? online.toString() : "None") + ". The others play offline, so adverts cannot load.", new View.OnClickListener() {
+        item("Apps that keep the internet", (Apps.all == null ? "Loading" : online.length() > 0 ? online.toString() : "None") + ". The others play offline, so adverts cannot load.", new View.OnClickListener() {
             @Override public void onClick(View v) {
+                if (Apps.all == null) return;
                 String[] n = new String[mine.size()];
                 boolean[] c = new boolean[n.length];
                 for (int i = 0; i < n.length; i++) { n[i] = mine.get(i)[1]; c[i] = net.contains(mine.get(i)[0]); }
@@ -363,14 +395,9 @@ public class MainActivity extends Activity {
         no.remove("com.google.android.youtube");
         no.addAll(java.util.Arrays.asList(Store.QUICK));
         no.addAll(java.util.Arrays.asList(getPackageName(), "com.android.settings", "com.android.vending", "com.sec.android.app.samsungapps", "com.google.android.googlequicksearchbox"));
-        Intent web = new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).addCategory(Intent.CATEGORY_BROWSABLE);
-        for (ResolveInfo r : getPackageManager().queryIntentActivities(web, android.content.pm.PackageManager.MATCH_ALL)) no.add(r.activityInfo.packageName);
+        no.addAll(Apps.browsers);
         List<String[]> l = new ArrayList<String[]>();
-        for (ResolveInfo r : getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0))
-            if (no.add(r.activityInfo.packageName)) l.add(new String[]{r.activityInfo.packageName, r.loadLabel(getPackageManager()).toString()});
-        Collections.sort(l, new Comparator<String[]>() {
-            @Override public int compare(String[] a, String[] b) { return a[1].compareToIgnoreCase(b[1]); }
-        });
+        if (Apps.all != null) for (String[] a : Apps.all) if (!no.contains(a[0])) l.add(a);
         return l;
     }
 
@@ -672,17 +699,23 @@ public class MainActivity extends Activity {
         String dialer = ((TelecomManager) getSystemService(TELECOM_SERVICE)).getDefaultDialerPackage();
         if (dialer != null) skip.add(dialer);
         final List<String[]> list = new ArrayList<String[]>();
-        Intent q = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-        for (ResolveInfo r : getPackageManager().queryIntentActivities(q, 0))
-            if (skip.add(r.activityInfo.packageName))
-                list.add(new String[]{r.activityInfo.packageName, r.loadLabel(getPackageManager()).toString()});
+        if (Apps.all == null) { Ui.add(body, Ui.text(this, "Loading your apps", 16, Ui.MUTED), 12); return; }
+        for (String[] a : Apps.all) if (!skip.contains(a[0])) list.add(a);
         Collections.sort(list, new Comparator<String[]>() {
             @Override public int compare(String[] a, String[] b) {
                 int k = s.kind(b[0]) - s.kind(a[0]);
                 return k != 0 ? k : a[1].compareToIgnoreCase(b[1]);
             }
         });
-        for (final String[] a : list) {
+        rows(list, 0, drawing);
+    }
+
+    /** A few rows at a time, so the page opens at once. */
+    private void rows(final List<String[]> list, final int from, final int id) {
+        if (id != drawing || isDestroyed()) return;
+        final int to = Math.min(list.size(), from + 12);
+        if (to < list.size()) h.post(new Runnable() { @Override public void run() { rows(list, to, id); } });
+        for (final String[] a : list.subList(from, to)) {
             LinearLayout r = new LinearLayout(this);
             r.setGravity(Gravity.CENTER_VERTICAL);
             r.setMinimumHeight(Ui.dp(this, 52));
