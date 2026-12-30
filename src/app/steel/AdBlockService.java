@@ -22,9 +22,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 
-/** On in Kid Mode only. Sees address lookups, refuses the ones for advert companies, passes the rest on. */
+/**
+ * On in Kid Mode only. The child's games are cut off from the internet, so adverts have nowhere to load from.
+ * If every app is allowed online, it refuses address lookups for advert companies instead.
+ */
 public class AdBlockService extends VpnService {
     private volatile ParcelFileDescriptor tun;
+    private volatile boolean cut;
     private ExecutorService pool;
     private List<InetAddress> servers = new ArrayList<InetAddress>();
     private long serversAt;
@@ -49,6 +53,7 @@ public class AdBlockService extends VpnService {
                 .addAddress("10.111.222.1", 32).addDnsServer("10.111.222.2").addRoute("10.111.222.2", 32)
                 .allowFamily(OsConstants.AF_INET).allowFamily(OsConstants.AF_INET6);
             try { Builder.class.getMethod("setMetered", boolean.class).invoke(b, false); } catch (Exception x) { /* before Android 10 */ }
+            cut = offline(b);
             tun = b.establish();
         } catch (RuntimeException x) { tun = null; }
         if (tun == null) { stopSelf(); return; }
@@ -56,6 +61,21 @@ public class AdBlockService extends VpnService {
         final ParcelFileDescriptor t = tun;
         final ExecutorService p = pool;
         new Thread(new Runnable() { @Override public void run() { read(t, p); } }, "steel-dns").start();
+    }
+
+    /** Puts only the offline apps behind this wall, with every route leading into it. */
+    private boolean offline(Builder b) {
+        int n = 0;
+        for (String p : Store.get(this).kidOffline()) if (wall(b, p)) n++;
+        if (n == 0) return false;
+        wall(b, "com.android.vending");
+        b.addAddress("fd00:7374:6565:6c::1", 128).addRoute("0.0.0.0", 0).addRoute("::", 0);
+        return true;
+    }
+
+    private static boolean wall(Builder b, String pkg) {
+        try { b.addAllowedApplication(pkg); return true; }
+        catch (android.content.pm.PackageManager.NameNotFoundException x) { return false; } // not installed
     }
 
     private void read(ParcelFileDescriptor t, ExecutorService p) {
@@ -69,7 +89,8 @@ public class AdBlockService extends VpnService {
                 final byte[] q = Dns.query(buf, n);
                 if (q == null) continue;
                 final byte[] pkt = Arrays.copyOf(buf, n);
-                if (Dns.isAd(Dns.host(q))) { send(out, Dns.reply(pkt, Dns.refuse(q))); continue; }
+                // Refusing at once lets a game carry on instead of waiting. Everything else from it is dropped above.
+                if (cut || Dns.isAd(Dns.host(q))) { send(out, Dns.reply(pkt, Dns.refuse(q))); continue; }
                 p.execute(new Runnable() { @Override public void run() {
                     byte[] a = ask(q);
                     if (a != null) try { send(out, Dns.reply(pkt, a)); } catch (IOException x) { /* closed */ }

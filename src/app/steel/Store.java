@@ -76,6 +76,14 @@ class Store implements Engine.DayLog {
         return new java.util.HashSet<String>(p.getStringSet("kidApps", d));
     }
 
+    static final String[] ONLINE = {"com.google.android.youtube", "com.google.android.apps.youtube.kids", "com.netflix.mediaclient", "com.disney.disneyplus", "com.showmax.app", "com.spotify.music"};
+
+    /** Child apps that keep the internet. The others run without it, so they cannot load adverts. */
+    java.util.Set<String> kidNet() {
+        return new java.util.HashSet<String>(p.getStringSet("kidNet", new java.util.HashSet<String>(java.util.Arrays.asList(ONLINE))));
+    }
+    java.util.Set<String> kidOffline() { java.util.Set<String> k = kidApps(); k.removeAll(kidNet()); return k; }
+
     private int count(String key) {
         return key.equals("good") ? goodDays() : key.equals("breath") ? p.getInt("held", 0) : key.endsWith("Level") ? p.getInt(key.replace("Level", "Earned"), 1) : p.getInt(key + "Total", 0);
     }

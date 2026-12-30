@@ -126,10 +126,17 @@ public class MainActivity extends Activity {
         Ui.add(body, kid, 12);
     }
 
+    private long kidAsked = -1;
     private void startKid(long ms) {
         choosing = false;
         if (!GuardService.ready(this)) { toast("Turn Steel on first"); draw(); return; }
         if (!Finger.enrolled(this)) { toast("Add your fingerprint in the phone's settings first. It is what ends Kid Mode."); draw(); return; }
+        Intent ask = AdBlockService.allowed(this) ? null : VpnService.prepare(this);
+        if (ask != null && kidAsked < 0) { // adverts cannot be blocked without this, so ask before handing the phone over
+            kidAsked = ms;
+            try { startActivityForResult(ask, VPN); return; } catch (ActivityNotFoundException x) { /* carry on without it */ }
+        }
+        kidAsked = -1;
         s.p.edit().putLong("kidLength", ms).apply();
         Kid.start(this, ms);
         unlockedAt = 0;
@@ -282,6 +289,25 @@ public class MainActivity extends Activity {
                 }).setNegativeButton("Cancel", null).show();
             }
         });
+        final java.util.Set<String> net = s.kidNet();
+        final List<String[]> mine = new ArrayList<String[]>();
+        StringBuilder online = new StringBuilder();
+        for (String[] a : list) if (on.contains(a[0])) {
+            mine.add(a);
+            if (net.contains(a[0])) online.append(online.length() > 0 ? ", " : "").append(a[1]);
+        }
+        item("Apps that keep the internet", (online.length() > 0 ? online.toString() : "None") + ". The others play offline, so adverts cannot load.", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                String[] n = new String[mine.size()];
+                boolean[] c = new boolean[n.length];
+                for (int i = 0; i < n.length; i++) { n[i] = mine.get(i)[1]; c[i] = net.contains(mine.get(i)[0]); }
+                new AlertDialog.Builder(MainActivity.this).setTitle("Apps that keep the internet").setMultiChoiceItems(n, c, new DialogInterface.OnMultiChoiceClickListener() {
+                    @Override public void onClick(DialogInterface d, int i, boolean yes) { if (yes) net.add(mine.get(i)[0]); else net.remove(mine.get(i)[0]); }
+                }).setPositiveButton("Save", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) { s.p.edit().putStringSet("kidNet", net).apply(); draw(); }
+                }).setNegativeButton("Cancel", null).show();
+            }
+        });
         int sd = s.p.getInt("schedDays", Sched.OFF);
         item("Start by itself", sd == Sched.OFF ? "Off. Choose the days and times." : Sched.NAMES[sd] + ", " + Sched.clock(s.p.getInt("schedFrom", 0)) + " to " + Sched.clock(s.p.getInt("schedTo", 0)), new View.OnClickListener() {
             @Override public void onClick(View v) { schedule(); }
@@ -289,7 +315,7 @@ public class MainActivity extends Activity {
         item("Silence notifications", Kid.canSilence(this) ? "On. Calls still ring." : "Off. Tap, then allow Steel.", new View.OnClickListener() {
             @Override public void onClick(View v) { go(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); }
         });
-        item("Block adverts", AdBlockService.allowed(this) ? "On. It cannot remove YouTube's own adverts." : "Off. Tap, then accept the VPN request. It stays on this phone.", new View.OnClickListener() {
+        item("Block adverts", AdBlockService.allowed(this) ? "On. Apps that keep the internet, such as YouTube, can still show some." : "Off. Tap, then accept the VPN request. It stays on this phone.", new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Intent i = VpnService.prepare(MainActivity.this);
                 if (i != null) try { startActivityForResult(i, VPN); } catch (ActivityNotFoundException x) { toast("This phone cannot do that"); }
@@ -643,6 +669,11 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onActivityResult(int req, int res, Intent d) {
+        if (req == VPN && kidAsked >= 0) {
+            if (res == RESULT_OK) startKid(kidAsked);
+            else { kidAsked = -1; toast("Kid Mode did not start. Accept the VPN request so adverts can be blocked."); draw(); }
+            return;
+        }
         if (res != RESULT_OK || d == null || d.getData() == null) return;
         try {
             if (req == PHOTO) savePhoto(d.getData());

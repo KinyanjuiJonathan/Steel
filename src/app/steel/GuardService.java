@@ -44,7 +44,8 @@ public class GuardService extends Service {
     private View panel;            // our screen on top, if any
     private boolean panelOverHome; // the app is already closed behind it
     private boolean banner, workAsk;
-    private long lastTick, seen, saveIn, kidPause;
+    private long lastTick, seen, saveIn, kidPause, kidBack;
+    private String kidApp = ""; // what the child was last using
 
     private final Runnable tick = new Runnable() { @Override public void run() { onTick(); } };
     private final BroadcastReceiver screenOn = new BroadcastReceiver() {
@@ -171,12 +172,24 @@ public class GuardService extends Service {
     private void kidTick(long up, long now) {
         s.e.leave(now);
         String p = newest(now);
-        if (p != null) fg = p;
+        if (p != null) {
+            fg = p;
+            if (s.kidApps().contains(p)) kidApp = p; else if (isHome(p)) kidApp = "";
+        }
         boolean parent = fg.equals(getPackageName());
         if (inCall() || parent) { if (panel != null) close(); return; }
         if (up < kidPause || panel != null) return;
         if (s.kidOver(now)) kidPanel("Time's up", "Give the phone back now.", false);
+        else if (!kidMay(fg) && kidApp.length() > 0 && up - kidBack > 4000 && resume(kidApp)) { kidBack = up; kidPause = up + 1300; }
         else if (!kidMay(fg)) { home(); kidPanel("Not in Kid Mode", "Pick another app.", true); }
+    }
+
+    /** An advert opened a shop or browser: bring the game back as it was. If that fails, the next look goes home. */
+    private boolean resume(String pkg) {
+        Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+        if (i == null) return false;
+        startActivity(i);
+        return true;
     }
 
     private boolean kidMay(String pkg) {

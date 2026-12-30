@@ -19,7 +19,7 @@ public class KidTile extends TileService {
     @Override public void onClick() {
         if (isLocked()) return;
         Store s = Store.get(this);
-        if (s.kidOn() || !GuardService.ready(this) || !Finger.enrolled(this)) {
+        if (s.kidOn() || !GuardService.ready(this) || !Finger.enrolled(this) || !AdBlockService.allowed(this)) {
             startActivityAndCollapse(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             return;
         }
