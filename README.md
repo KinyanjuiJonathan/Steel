@@ -2,7 +2,7 @@
 
 A minimalist Android app that limits time on your phone. An iron bar starts the day hot and cools as you use distracting apps.
 
-**[Download the latest Steel.apk](https://github.com/KinyanjuiJonathan/Steel/releases/latest/download/Steel.apk)** (Android 8 or newer)
+**[Download the latest Steel.apk](https://github.com/KinyanjuiJonathan/Steel/raw/main/docs/Steel.apk)** (Android 8 or newer)
 
 ## What it does
 - Asks "How long?" before a distracting app opens, and closes it when the time is up
@@ -35,4 +35,4 @@ The app is written to `out/Steel.apk`.
 2. Put `steel.keystore` in this folder. It is private and is never committed.
 3. Run `./release.sh "What changed"`.
 
-The download link and page then offer the new version.
+This tests and builds the app, puts it at `docs/Steel.apk`, and pushes it. The download link and page then offer the new version. Older versions stay in the history of that file.

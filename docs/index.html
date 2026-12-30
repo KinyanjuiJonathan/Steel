@@ -13,7 +13,7 @@ h1{font-size:clamp(64px,18vw,120px);margin:0}h2{font-size:32px;margin:52px 0 10p
 </style></head><body><main>
 <h1>Steel</h1><div class="bar"><i></i></div>
 <p style="font-size:22px;color:#e9ebed;margin:0">Your phone gets a set amount of time each day. When the iron goes cold, the distracting apps close.</p>
-<a class="go" href="https://github.com/KinyanjuiJonathan/Steel/releases/latest/download/Steel.apk">Download for Android</a>
+<a class="go" href="Steel.apk" download>Download for Android</a>
 <p id="ver">Latest version, for Android 8 or newer</p>
 <section id="new" hidden><h2>What's new</h2><p id="notes"></p></section>
 <h2>Install it</h2>
@@ -21,9 +21,9 @@ h1{font-size:clamp(64px,18vw,120px);margin:0}h2{font-size:32px;margin:52px 0 10p
 <p>To update, download again and install over the old version. Your settings and progress stay.</p>
 <h2>On an iPhone</h2>
 <p><a href="iphone/">Open Steel for iPhone</a> in Safari, tap Share, then <b>Add to Home Screen</b>. It cannot close other apps, so it works alongside Screen Time.</p>
-<p style="margin-top:52px"><a href="https://github.com/KinyanjuiJonathan/Steel">Source code</a> and <a href="https://github.com/KinyanjuiJonathan/Steel/releases">all versions</a></p>
+<p style="margin-top:52px"><a href="https://github.com/KinyanjuiJonathan/Steel">Source code</a> and <a href="https://github.com/KinyanjuiJonathan/Steel/commits/main/docs/Steel.apk">all versions</a></p>
 </main><script>
-fetch('https://api.github.com/repos/KinyanjuiJonathan/Steel/releases/latest').then(r=>r.ok?r.json():0).then(d=>{if(!d)return;
-document.getElementById('ver').textContent='Version '+d.tag_name.replace(/^v/,'')+', '+new Date(d.published_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})+'. For Android 8 or newer.';
-if(d.body){document.getElementById('notes').textContent=d.body;document.getElementById('new').hidden=false}}).catch(()=>{});
+fetch('version.json',{cache:'no-store'}).then(r=>r.ok?r.json():0).then(d=>{if(!d)return;
+document.getElementById('ver').textContent='Version '+d.version+', '+new Date(d.date+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})+'. For Android 8 or newer.';
+if(d.notes){document.getElementById('notes').textContent=d.notes;document.getElementById('new').hidden=false}}).catch(()=>{});
 </script></body></html>

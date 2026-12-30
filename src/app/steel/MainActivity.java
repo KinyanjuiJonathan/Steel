@@ -484,7 +484,7 @@ public class MainActivity extends Activity {
         String v = "";
         try { v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (android.content.pm.PackageManager.NameNotFoundException x) { /* always there */ }
         item("Get the latest version", "You have " + v + ". Tap to download the newest, then install it over this one.", new View.OnClickListener() {
-            @Override public void onClick(View w) { go(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/KinyanjuiJonathan/Steel/releases/latest/download/Steel.apk"))); }
+            @Override public void onClick(View w) { go(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/KinyanjuiJonathan/Steel/raw/main/docs/Steel.apk"))); }
         });
         kidSettings();
         Ui.add(body, Ui.head(this, "Your apps", 28), 32);

@@ -3,3 +3,4 @@ out/
 *.keystore
 *.jks
 *.zip
+!docs/Steel.apk
